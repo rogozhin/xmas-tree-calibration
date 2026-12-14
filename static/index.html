@@ -40,12 +40,25 @@
   <button id="startAndStop">Start</button>
   <button id="performCalibration" disabled>Start calibration</button><span id="calibration-led"></span>
   <button id="nextLed" style="display: none;">Next led</button>
+  <br/>
+  Binary calibration: extra wait ms <input type="number" value="0" min="0" max="2000" id="bc-wait"/>
+  LED color <input type="text" value="FFF" size="3" maxlength="3" id="bc-color"/>
+  angle <input type="number" value="0" min="0" max="720" style="width: 4em;" id="bc-angle"/>°,
+  then add <input type="number" value="30" min="0" max="180" style="width: 3em;" id="bc-step"/>°
+  <button id="performBinaryCalibration">Binary calibration</button>
+  <button id="copyCalibrationData">Copy data</button>
+  <span id="binary-status"></span>
+  <br/><small>Keep the camera still. Between captures turn the tree so the side facing the camera moves to the left;
+  the angles only need to be roughly right, the solver measures the real ones.</small>
   <br/><canvas style="display: none;" id="testOutput" width="640" height="480"></canvas>
   <p class="err" id="errorMessage"></p>
   <video id="videoInput" width="800" height="600" playsInline="true"></video>
   <canvas id="canvasOutput" width="320" height="240"></canvas>
+  <canvas id="binaryOutput" style="zoom: 0.5; display: none;"></canvas>
   <script src="config.js" type="text/javascript"></script>
   <script src="js/main.js?1" type="text/javascript"></script>
+  <script src="js/binary-decoder.js" type="text/javascript"></script>
+  <script src="js/binary.js" type="text/javascript"></script>
   <script async src="js/opencv.js" type="text/javascript"></script>
 </body>
 </html>
