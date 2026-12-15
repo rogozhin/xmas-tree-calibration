@@ -104,13 +104,18 @@ async function captureTreePattern({ video, grab, size, bit, inverse, extraWaitMs
   const { syncContrast, timeoutMs } = binaryCalibration;
   const deadline = performance.now() + timeoutMs;
   let last = null;
+  let maxChanged = 0;
+  let drift = 0;
+  let driftLimit = still;
   for (;;) {
     await nextFrames(video, 1);
     const current = grab(new Uint8ClampedArray(size));
     const changed = previous ? countStrongPixels(current, previous, syncContrast) : Infinity;
+    maxChanged = Math.max(maxChanged, changed);
     if (last && changed >= minChanged) {
-      const drift = countStrongPixels(current, last, syncContrast);
-      if (drift <= (previous ? Math.max(still, changed * 0.05) : still)) {
+      drift = countStrongPixels(current, last, syncContrast);
+      driftLimit = previous ? Math.max(still, changed * 0.05) : still;
+      if (drift <= driftLimit) {
         for (let p = 0; p < size; p++) {
           current[p] = (current[p] + last[p] + 1) >> 1;
         }
@@ -119,10 +124,14 @@ async function captureTreePattern({ video, grab, size, bit, inverse, extraWaitMs
     }
     last = current;
     if (performance.now() > deadline) {
+      const step = bit === null ? 'all LEDs off' : `bit ${bit}${inverse ? ' inverse' : ''}`;
+      const numbers = maxChanged < minChanged
+        ? `${maxChanged} pixels changed, ${Math.round(minChanged)} needed`
+        : `${drift} pixels still changing, ${Math.round(driftLimit)} allowed`;
       throw new Error(
-        previous
-          ? 'the camera picture did not change after switching the LEDs: check the tree address and that the camera sees the tree'
-          : 'the camera picture does not settle: is something moving in front of it?',
+        maxChanged < minChanged
+          ? `the camera picture did not change enough after switching the LEDs (${step}: ${numbers}). If the tree itself did not change, check its address and firmware`
+          : `the camera picture does not settle (${step}: ${numbers}). Is something moving, or is the camera still adjusting?`,
       );
     }
   }
@@ -201,7 +210,10 @@ async function runBinaryCalibration() {
       still: Math.max(binaryCalibration.stillPixels, size * 0.001),
     });
     const still = Math.max(binaryCalibration.stillPixels, dark.drift * 3);
-    let minChanged = Math.max(binaryCalibration.minChangedPixels, dark.drift * 10);
+    // A stale frame differs from the previous capture only by camera noise, so a real
+    // switch is anything well above the noise measured in the latest capture.
+    const minChangedAfter = (capture) => Math.max(binaryCalibration.minChangedPixels, capture.drift * 3);
+    let minChanged = minChangedAfter(dark);
     let previous = dark.frame;
     for (const [k, bit] of decoder.bits.entries()) {
       binaryStatus(`bit ${k + 1} of ${decoder.bits.length}`);
@@ -211,12 +223,11 @@ async function runBinaryCalibration() {
         ...common,
         inverse: true,
         previous: pattern.frame,
-        minChanged,
+        minChanged: minChangedAfter(pattern),
       });
       previous = inverse.frame;
       const strong = decoder.addPair(bit, pattern.frame, inverse.frame);
-      // a real switch between patterns changes about as many pixels as this pair did
-      minChanged = Math.max(minChanged, strong * 0.3);
+      minChanged = minChangedAfter(inverse);
       console.log(` >> binary: bit ${bit}, ${strong} changed pixels`);
     }
 

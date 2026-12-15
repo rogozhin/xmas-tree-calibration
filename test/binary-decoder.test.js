@@ -46,7 +46,7 @@ function makeTree({ leds, width, height, seed }) {
   return out;
 }
 
-function render({ tree, width, height, isOn, rand }) {
+function render({ tree, width, height, isOn, rand, glow = 0 }) {
   const img = new Float32Array(width * height);
   const flicker = gauss(rand) * 3;
   for (let y = 0; y < height; y++) {
@@ -59,7 +59,20 @@ function render({ tree, width, height, isOn, rand }) {
     }
   }
   tree.forEach((led, i) => {
-    if (!led.visible || !isOn(i)) {
+    if (!isOn(i)) {
+      return;
+    }
+    if (glow) {
+      // every LED, hidden ones too, lights the branches around it
+      const s = 18;
+      for (let y = Math.max(0, Math.floor(led.y) - 54); y <= Math.min(height - 1, led.y + 54); y++) {
+        for (let x = Math.max(0, Math.floor(led.x) - 54); x <= Math.min(width - 1, led.x + 54); x++) {
+          const d2 = (x - led.x) ** 2 + (y - led.y) ** 2;
+          img[y * width + x] += glow * Math.exp(-d2 / (2 * s * s));
+        }
+      }
+    }
+    if (!led.visible) {
       return;
     }
     const reach = Math.ceil(led.sigma * 4);
@@ -82,16 +95,16 @@ function bitOf(i, bit) {
   return bit === PARITY_BIT ? parity(i) : (i >> bit) & 1;
 }
 
-function runCalibration({ leds, seed }) {
+function runCalibration({ leds, seed, glow, ...options }) {
   const width = 500;
   const height = 700;
   const tree = makeTree({ leds, width, height, seed });
   const rand = rng(seed + 1);
-  const decoder = new BinaryDecoder({ width, height, leds });
+  const decoder = new BinaryDecoder({ width, height, leds, ...options });
   const strong = [];
   for (const bit of decoder.bits) {
-    const pattern = render({ tree, width, height, rand, isOn: (i) => bitOf(i, bit) === 1 });
-    const inverse = render({ tree, width, height, rand, isOn: (i) => bitOf(i, bit) === 0 });
+    const pattern = render({ tree, width, height, rand, glow, isOn: (i) => bitOf(i, bit) === 1 });
+    const inverse = render({ tree, width, height, rand, glow, isOn: (i) => bitOf(i, bit) === 0 });
     strong.push(decoder.addPair(bit, pattern, inverse));
   }
   const points = decoder.finish();
@@ -154,6 +167,15 @@ test('stays accurate on other layouts', () => {
   for (const seed of [1, 2, 3]) {
     const r = runCalibration({ leds: 400, seed });
     assert.ok(r.found / r.visible > 0.9, `seed ${seed}: found ${r.found} of ${r.visible}`);
+    assert.strictEqual(r.wrong, 0, `seed ${seed}: ${r.wrong} isolated LEDs misplaced`);
+    assert.strictEqual(r.ghosts, 0, `seed ${seed}: ${r.ghosts} hidden LEDs reported`);
+  }
+});
+
+test('glow on the branches does not turn into LEDs', () => {
+  for (const seed of [1, 7]) {
+    const r = runCalibration({ leds: 400, seed, glow: 10 });
+    assert.ok(r.found / r.visible > 0.85, `seed ${seed}: found ${r.found} of ${r.visible}`);
     assert.strictEqual(r.wrong, 0, `seed ${seed}: ${r.wrong} isolated LEDs misplaced`);
     assert.strictEqual(r.ghosts, 0, `seed ${seed}: ${r.ghosts} hidden LEDs reported`);
   }

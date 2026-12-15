@@ -10,6 +10,10 @@
 // where two neighbouring LEDs overlap lose contrast too, so blobs that merge on
 // camera still decode to separate LEDs.
 //
+// Glow on branches and walls is a mix of many LEDs. It can pass the contrast threshold
+// and decode to a random index, but its contrast varies a lot from bit to bit, while a
+// pixel lit by one LED changes by about the same amount for every bit (minEvenness).
+//
 // Usage:
 //   const decoder = new BinaryDecoder({ width, height, leds: 400 });
 //   for each bit of decoder.bits: decoder.addPair(bit, patternFrame, inverseFrame);
@@ -35,6 +39,7 @@
       height,
       leds,
       minContrast = 20, // weakest bit must differ by this much (0..255)
+      minEvenness = 0.3, // weakest bit's contrast relative to the strongest bit's
       minPixels = 3, // fewer decoded pixels than this: LED not found
       radiusFactor = 2.5, // keep pixels within this many blob radii of the brightest one
     }) {
@@ -42,6 +47,7 @@
       this.height = height;
       this.leds = leds;
       this.minContrast = minContrast;
+      this.minEvenness = minEvenness;
       this.minPixels = minPixels;
       this.radiusFactor = radiusFactor;
       this.indexBits = Math.max(1, Math.ceil(Math.log2(leds)));
@@ -51,13 +57,14 @@
       this.code = new Uint16Array(size); // decoded index bits
       this.parityBit = new Uint8Array(size);
       this.minC = new Uint8Array(size).fill(255); // weakest contrast over all bits
+      this.maxC = new Uint8Array(size); // strongest contrast over all bits
       this.done = new Set();
     }
 
     // Returns how many pixels changed strongly between the two frames: a pair with far
     // fewer than the others usually means the camera caught a stale frame.
     addPair(bit, pattern, inverse) {
-      const { code, parityBit, minC, minContrast } = this;
+      const { code, parityBit, minC, maxC, minContrast } = this;
       const mask = bit === PARITY_BIT ? 0 : 1 << bit;
       let strong = 0;
       for (let p = 0; p < code.length; p++) {
@@ -65,6 +72,9 @@
         const c = d < 0 ? -d : d;
         if (c < minC[p]) {
           minC[p] = c;
+        }
+        if (c > maxC[p]) {
+          maxC[p] = c;
         }
         if (c >= minContrast) {
           strong++;
@@ -83,7 +93,12 @@
 
     isValid(p) {
       const c = this.code[p];
-      return this.minC[p] >= this.minContrast && c < this.leds && parity(c) === this.parityBit[p];
+      return (
+        this.minC[p] >= this.minContrast &&
+        this.minC[p] >= this.maxC[p] * this.minEvenness &&
+        c < this.leds &&
+        parity(c) === this.parityBit[p]
+      );
     }
 
     finish() {
