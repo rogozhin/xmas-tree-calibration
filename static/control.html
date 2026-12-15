@@ -152,6 +152,16 @@
 
   <!-- <script async src="/js/opencv.js" type="text/javascript"></script> -->
   <script src="config.js" type="text/javascript"></script>
-  <script src="/js/control.js?1" type="text/javascript"></script>
+  <script>
+    if (!window.config) {
+      window.config = {
+        matrixSize: 8,
+        treeRatio: 2,
+        leds: 400,
+        treeIp: '192.168.1.13',
+      };
+    }
+  </script>
+  <script src="./js/control.js?1" type="text/javascript"></script>
 </body>
 </html>

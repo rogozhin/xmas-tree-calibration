@@ -278,7 +278,31 @@ function printC(data: Matrix) {
   /* eslint-enable no-console */
 }
 
+function testData() {
+  const angles = Object.keys(dataSet);
+  let cnt0 = 0;
+  let cnt1 = 0;
+  for (let i = 0; i < 400; i++) {
+    const res = [];
+    for (const angle of angles) {
+      if (dataSet[angle][i]?.length) {
+        res.push(angle);
+      }
+    }
+    console.log(`${i}: ${res.join(', ')}`);
+    if (!res.length) {
+      cnt0++;
+    }
+    if (res.length === 1) {
+      cnt1++;
+    }
+  }
+  console.log(`no points for ${cnt0}`);
+  console.log(`1 point for ${cnt1}`);
+}
+
 const data = parseData(dataSet);
+// testData();
 printC(data);
 
 /* eslint-enable no-continue, no-plusplus */

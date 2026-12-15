@@ -120,6 +120,28 @@ function Utils(errorOutputId) {
       self.onCameraStartedCallback(self.stream, self.video);
     }
   }
+
+  function getDevices() {
+    // AFAICT in Safari this only gets default devices until gUM is called :/
+    console.log('!!!!!!');
+    return navigator.mediaDevices.enumerateDevices();
+  }
+  function gotDevices(deviceInfos) {
+    window.deviceInfos = deviceInfos; // make available to console
+    console.log('Available input and output devices:', deviceInfos);
+    for (const deviceInfo of deviceInfos) {
+      const option = document.createElement('option');
+      option.value = deviceInfo.deviceId;
+      // if (deviceInfo.kind === 'audioinput') {
+      //   option.text = deviceInfo.label || `Microphone ${audioSelect.length + 1}`;
+      //   audioSelect.appendChild(option);
+      // } else if (deviceInfo.kind === 'videoinput') {
+      //   option.text = deviceInfo.label || `Camera ${videoSelect.length + 1}`;
+      //   videoSelect.appendChild(option);
+      // }
+    }
+  }
+
   this.startCamera = function (resolution, callback, videoId) {
     const constraints = {
       qvga: {
@@ -147,6 +169,7 @@ function Utils(errorOutputId) {
     if (!videoConstraint) {
       videoConstraint = true;
     }
+    getDevices().then(gotDevices);
     navigator.mediaDevices
       .getUserMedia({
         video: videoConstraint,

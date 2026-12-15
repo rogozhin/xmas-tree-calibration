@@ -4,6 +4,14 @@
 
 const isTest = false;
 
+if (!window.config) {
+  window.config = {
+    matrixSize: 8,
+    treeRatio: 2,
+    leds: 400,
+    treeIp: '192.168.1.13',
+  };
+}
 const { leds, treeRatio, treeIp } = config;
 
 const FPS = 30;
@@ -310,7 +318,11 @@ async function getContourPoints(contours) {
   for (let i = 0; i < contours.size(); ++i) {
     const contour = contours.get(i);
     const circle = cv.minEnclosingCircle(contour);
-    points.push({ ...circle.center, r: circle.radius });
+    points.push({
+      x: Number(circle.center.x.toFixed(3)),
+      y: Number(circle.center.y.toFixed(3)),
+      r: Number(circle.radius.toFixed(3)),
+    });
     // cv.circle(videoData.dst, circle.center, circle.radius, colors.white);
     contour.delete();
   }
@@ -555,6 +567,9 @@ async function doCalibration() {
   }
 
   calibrationData.data[calibrationData.angle][calibrationData.currentLed] = points;
+  console.log(
+    ` >> points: angle ${calibrationData.angle}°, led ${calibrationData.currentLed}, found ${points.length} points`,
+  );
 
   nextLed(points);
 
