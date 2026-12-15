@@ -55,6 +55,14 @@ const buttons = {
     init() {
       buttons.startAndStop.button = document.getElementById('startAndStop');
       buttons.startAndStop.button.addEventListener('click', buttons.startAndStop.click);
+      buttons.startAndStop.deviceSelect = document.querySelector('select#videoSource');
+      buttons.startAndStop.deviceSelect.onchange = switchCamera;
+      // a phone can show up as a camera after the page has loaded
+      navigator.mediaDevices.addEventListener('devicechange', () => {
+        if (videoData.streaming) {
+          refreshDevices();
+        }
+      });
     },
     click() {
       if (!videoData.streaming) {
@@ -102,12 +110,13 @@ const constraints = {
       exact: 480,
     },
   },
+  // a preference, not a demand: with "exact" a camera that cannot do it does not start
   tree: {
     width: {
-      exact: 800,
+      ideal: 1000,
     },
     height: {
-      exact: 800,
+      ideal: 1400,
     },
   },
 };
@@ -391,18 +400,75 @@ function onVideoStopped() {
   );
 }
 
+function getDevices() {
+  // AFAICT in Safari this only gets default devices until gUM is called :/
+  return navigator.mediaDevices.enumerateDevices();
+}
+function gotDevices(deviceInfos) {
+  if (!deviceInfos) {
+    return;
+  }
+  window.deviceInfos = deviceInfos; // make available to console
+  buttons.startAndStop.deviceSelect.length = 0;
+  // console.log('Available input and output devices:', deviceInfos);
+  for (const deviceInfo of deviceInfos) {
+    const option = document.createElement('option');
+    option.value = deviceInfo.deviceId;
+    // if (deviceInfo.kind === 'audioinput') {
+    //   option.text = deviceInfo.label || `Microphone ${audioSelect.length + 1}`;
+    //   audioSelect.appendChild(option);
+    // }
+    if (deviceInfo.kind === 'videoinput') {
+      option.text = deviceInfo.label || `Camera ${buttons.startAndStop.deviceSelect.length + 1}`;
+      buttons.startAndStop.deviceSelect.appendChild(option);
+    }
+  }
+}
+
+// Rebuilds the camera list and selects the camera that is really running.
+function refreshDevices() {
+  return getDevices()
+    .then(gotDevices)
+    .then(() => {
+      const track = videoData.stream && videoData.stream.getVideoTracks()[0];
+      if (track) {
+        buttons.startAndStop.deviceSelect.value = track.getSettings().deviceId;
+      }
+    })
+    .catch((err) => console.error(err));
+}
+
+function switchCamera() {
+  if (!videoData.streaming) {
+    return; // Start will use the selected camera
+  }
+  stopCalibration();
+  stopCamera();
+  onVideoStopped();
+  buttons.startAndStop.deviceSelect.disabled = true;
+  // let the running processVideo loop see that streaming stopped and free its buffers
+  setTimeout(() => startCamera(resolution, 'videoInput'), 200);
+}
+
 function startCamera(resolution, videoId) {
+  const errorMessage = document.getElementById('errorMessage');
+  errorMessage.innerText = '';
+  buttons.startAndStop.deviceSelect.disabled = true;
   let video = document.getElementById(videoId);
   if (!video) {
     video = document.createElement('video');
   }
   let videoConstraint = constraints[resolution];
   if (!videoConstraint) {
-    videoConstraint = true;
+    videoConstraint = {};
   }
+  const videoSource = buttons.startAndStop.deviceSelect.value;
   navigator.mediaDevices
     .getUserMedia({
-      video: videoConstraint,
+      video: {
+        ...videoConstraint,
+        deviceId: videoSource ? { exact: videoSource } : undefined,
+      },
       audio: false,
     })
     .then((stream) => {
@@ -410,10 +476,17 @@ function startCamera(resolution, videoId) {
       video.play();
       videoData.video = video;
       videoData.stream = stream;
-      video.addEventListener('canplay', onVideoStarted, false);
+      video.addEventListener('canplay', onVideoStarted, { once: true });
+      return refreshDevices();
     })
     .catch((err) => {
       console.error(`Camera Error: ${err.name} ${err.message}`);
+      errorMessage.innerText = `Camera error: ${err.name} ${err.message}`;
+      buttons.startAndStop.button.innerText = 'Start';
+      buttons.performCalibration.button.setAttribute('disabled', true);
+    })
+    .finally(() => {
+      buttons.startAndStop.deviceSelect.disabled = false;
     });
 }
 function stopCamera() {
