@@ -147,6 +147,51 @@
         <input type="radio" class="btn-check" name="prgr" id="prgr-sound-2" autocomplete="off">
         <label class="btn btn-outline-secondary btn-sm" for="prgr-sound-2">white</label>
       </div>
+
+      <br/>
+      <br/>
+      <div>Color tuning</div>
+      <fieldset id="tune-controls" disabled style="width: 26em; max-width: 100%;">
+        <div class="btn-group" role="group" aria-label="Test color selector">
+          <input type="radio" class="btn-check" name="tune-color" id="tune-color-white" value="fff" autocomplete="off">
+          <label class="btn btn-outline-secondary btn-sm" for="tune-color-white">white</label>
+          <input type="radio" class="btn-check" name="tune-color" id="tune-color-gray" value="888" autocomplete="off">
+          <label class="btn btn-outline-secondary btn-sm" for="tune-color-gray">gray</label>
+          <input type="radio" class="btn-check" name="tune-color" id="tune-color-orange" value="f80" autocomplete="off">
+          <label class="btn btn-outline-secondary btn-sm" for="tune-color-orange">orange</label>
+          <input type="radio" class="btn-check" name="tune-color" id="tune-color-yellow" value="ff0" autocomplete="off">
+          <label class="btn btn-outline-secondary btn-sm" for="tune-color-yellow">yellow</label>
+          <input type="radio" class="btn-check" name="tune-color" id="tune-color-violet" value="80f" autocomplete="off">
+          <label class="btn btn-outline-secondary btn-sm" for="tune-color-violet">violet</label>
+          <input type="radio" class="btn-check" name="tune-color" id="tune-color-pink" value="f8a" autocomplete="off">
+          <label class="btn btn-outline-secondary btn-sm" for="tune-color-pink">pink</label>
+          <input type="radio" class="btn-check" name="tune-color" id="tune-color-cyan" value="0ff" autocomplete="off">
+          <label class="btn btn-outline-secondary btn-sm" for="tune-color-cyan">cyan</label>
+        </div>
+        <div id="tune-sample" style="height: 4em; margin: 0.5em 0; border: 1px solid #ccc; background: #fff;"></div>
+        <div class="d-flex align-items-center gap-2">
+          <label for="tune-red" style="flex: none; width: 4em;">red</label>
+          <input type="range" class="form-range" id="tune-red" min="0" max="255" step="1" value="255" autocomplete="off">
+          <span id="tune-red-value" style="flex: none; width: 2.5em; text-align: right;"></span>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <label for="tune-green" style="flex: none; width: 4em;">green</label>
+          <input type="range" class="form-range" id="tune-green" min="0" max="255" step="1" value="255" autocomplete="off">
+          <span id="tune-green-value" style="flex: none; width: 2.5em; text-align: right;"></span>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <label for="tune-blue" style="flex: none; width: 4em;">blue</label>
+          <input type="range" class="form-range" id="tune-blue" min="0" max="255" step="1" value="255" autocomplete="off">
+          <span id="tune-blue-value" style="flex: none; width: 2.5em; text-align: right;"></span>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <label for="tune-gamma" style="flex: none; width: 4em;">gamma</label>
+          <input type="range" class="form-range" id="tune-gamma" min="1" max="3" step="0.1" value="2.2" autocomplete="off">
+          <span id="tune-gamma-value" style="flex: none; width: 2.5em; text-align: right;"></span>
+        </div>
+        <pre id="tune-result" style="margin: 0.5em 0;"></pre>
+      </fieldset>
+      <div id="tune-message" role="status">Connecting to the tree...</div>
     </div>
   </div>
 
@@ -162,6 +207,7 @@
       };
     }
   </script>
-  <script src="./js/control.js?1" type="text/javascript"></script>
+  <script src="./js/control.js?2" type="text/javascript"></script>
+  <script src="./js/color-tuning.js?1" type="text/javascript"></script>
 </body>
 </html>

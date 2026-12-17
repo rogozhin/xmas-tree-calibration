@@ -1,6 +1,6 @@
 /* eslint-disable no-console, no-plusplus, no-continue, @typescript-eslint/no-loop-func, prefer-destructuring, no-bitwise */
 /* eslint-env browser */
-/* global config */
+/* global config, fillColorTuning */
 
 const { matrixSize, treeRatio, treeIp } = config;
 
@@ -161,6 +161,7 @@ function getStatus() {
 async function fillStatus() {
   sendCommands = false;
   const status = await getStatus();
+  fillColorTuning(status);
   if (!status || !status.speed) {
     sendCommands = true;
     return;

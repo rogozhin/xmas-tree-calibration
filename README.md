@@ -13,6 +13,13 @@ Put data to _process/data.XXX.ts_ (check existing examples) and run `npm run pro
 
 Also, run `npm run process:angles` and put the results into `ledAngles` of _led_matrix.hpp_.
 
+## color tuning
+Needs firmware with the `/correction` endpoint. Open _control.html_ and scroll to **Color tuning**. The sliders change the tree at once.
+
+1. Choose **white** and move red, green and blue until the tree is as white as the sample on the page. Keep the largest one at 255.
+2. Choose **gray**: it has to be the same white, only darker. Then check **orange** and the other colors. If they look pale, raise gamma; if they are too dark, lower it.
+3. Copy the two `#define` lines under the sliders to _led_settings.h_ of the firmware, as the tree forgets them after restart.
+
 ## binary calibration (fast)
 Needs firmware with the `/calbits` endpoint. Instead of lighting LEDs one by one, the tree shows every bit of every LED's number at once (plus the inverse frame and a parity bit), so one angle takes about 20 captures instead of one per LED.
 
