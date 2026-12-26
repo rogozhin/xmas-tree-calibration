@@ -421,27 +421,26 @@ function flagSetup() {
 function flag() {
   const flag = prgr.flag.flagSets[prgr.flag.flag];
   if (prgr.flag.mode === 'wave') {
-    let toZ = 0;
-    flag.forEach((strip, n) => {
-      toZ += strip[1];
-      if (!flag[n + 1]) {
-        return;
-      }
-      for (let i = 0; i < 4; i++) {
-        const step = (i + prgr.flag.step) % 4;
-        const topColor = step !== 0 ? flag[n + 1][0] : strip[0];
-        const bottomColor = step === 2 ? flag[n + 1][0] : strip[0];
-        const z = matrixSize * matrixHeightScale - toZ;
-        setDot({ x: 2 * i, z, color: topColor });
-        setDot({ x: 2 * i + 1, z, color: topColor });
-        setDot({ x: 2 * i, z: z + 1, color: bottomColor });
-        setDot({ x: 2 * i + 1, z: z + 1, color: bottomColor });
-      }
+    const circle = Math.PI * 2;
+    const { step } = prgr.flag;
+    const height = matrixSize * matrixHeightScale;
+    dots.forEach((dot) => {
+      const angle = Math.atan2(dot.y - matrixSize / 2, dot.x - matrixSize / 2);
+      const wavePhase = angle * 2 + (dot.z / height) * 0.4 * circle - (step / 25) * circle;
+      const shift =
+        Math.sin(wavePhase) * 1.25 +
+        Math.sin(angle * 3 + (step / 37) * circle) * 0.5 +
+        Math.sin((step / 90) * circle) * 0.6;
+      const fromTop = height - dot.z + shift;
+      let border = 0;
+      const strip = flag.find(([, stripHeight]) => {
+        border += stripHeight;
+        return fromTop < border;
+      });
+      [dot.color] = strip || flag[flag.length - 1];
+      dot.fade = (1 - Math.cos(wavePhase)) * 1.5; // folds
     });
     prgr.flag.step++;
-    if (prgr.flag.step > 3) {
-      prgr.flag.step = 0;
-    }
   }
   if (prgr.flag.mode === 'siren') {
     const turn = prgr.flag.step / prgr.flag.siren.steps;
@@ -455,23 +454,9 @@ function flag() {
   }
 }
 function fillFlagInit() {
-  const flag = prgr.flag.flagSets[prgr.flag.flag];
-  let z = 0;
-  let toZ = 0;
   prgr.flag.step = 0;
-  if (prgr.flag.mode === 'siren') {
-    return;
-  }
-  flag.forEach((strip) => {
-    toZ += strip[1];
-    while (z < toZ) {
-      dots
-        .filter((dot) => dot.z === matrixSize * matrixHeightScale - z)
-        .forEach((dot) => {
-          dot.color = strip[0];
-        });
-      z++;
-    }
+  dots.forEach((dot) => {
+    dot.fade = 0;
   });
 }
 
