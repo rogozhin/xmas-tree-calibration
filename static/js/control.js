@@ -364,12 +364,17 @@ function collect() {
 
   dots.forEach((dot) => {
     if (dot.z !== z) {
-      if ((prgr.collect.clearPrev || prgr.collect.collectFull) && dot.z === z + 1) {
-        dot.color = '#000';
+      const isTrail = dot.z > z || (prgr.collect.step > 0 && dot.z >= prgr.collect.step);
+      if ((prgr.collect.clearPrev || prgr.collect.collectFull) && isTrail) {
+        dot.fade = (dot.fade || 0) + 3;
+        if (dot.fade >= 8) {
+          dot.color = '#000';
+        }
       }
       return;
     }
     dot.color = prgr.collect.color;
+    dot.fade = 0;
   });
 
   prgr.collect.returnStep++;
