@@ -229,13 +229,6 @@ function render() {
   }
 }
 
-function cos(angle) {
-  return Math.cos((angle * Math.PI) / 180);
-}
-function sin(angle) {
-  return Math.sin((angle * Math.PI) / 180);
-}
-
 function getRandomColor() {
   return `#${getRandomBite()}${getRandomBite()}${getRandomBite()}`;
 }
@@ -419,8 +412,7 @@ function flagSetup() {
       ],
     },
     siren: {
-      steps: 12,
-      startAngle: 7.5,
+      steps: 32, // for the whole turn
     },
   };
   fillFlagInit();
@@ -452,38 +444,22 @@ function flag() {
     }
   }
   if (prgr.flag.mode === 'siren') {
-    if (flag.length === 3 && flag[0][0] === flag[2][0]) {
-      flagSirenFillStrip(prgr.flag.step ? prgr.flag.step - 1 : prgr.flag.siren.steps, flag[0][0]);
-      flagSirenFillStrip(prgr.flag.step, flag[1][0]);
-      prgr.flag.step++;
-      if (prgr.flag.step >= prgr.flag.siren.steps) {
-        prgr.flag.step = 0;
-      }
-    }
-  }
-}
-function flagSirenFillStrip(step, color) {
-  const sirenStepAngle = 180 / prgr.flag.siren.steps;
-  for (let l = 0; l <= 4; l++) {
-    const angle = sirenStepAngle * step + prgr.flag.siren.startAngle;
-    const x1 = Math.round(l * cos(angle)) + 4;
-    const y1 = Math.round(l * sin(angle)) + 4;
-    const x2 = Math.round(l * cos(angle + 180)) + 4;
-    const y2 = Math.round(l * sin(angle + 180)) + 4;
-    setDot({ x: x1, y: y1, color });
-    setDot({ x: x2, y: y2, color });
+    const turn = prgr.flag.step / prgr.flag.siren.steps;
+    dots.forEach((dot) => {
+      const angle = Math.atan2(dot.y - matrixSize / 2, dot.x - matrixSize / 2) / (Math.PI * 2);
+      // the flag is drawn twice around the tree
+      const flagPosition = (((angle - turn) * 2) % 1 + 1) % 1;
+      dot.color = flag[Math.floor(flagPosition * flag.length) % flag.length][0];
+    });
+    prgr.flag.step = (prgr.flag.step + 1) % prgr.flag.siren.steps;
   }
 }
 function fillFlagInit() {
   const flag = prgr.flag.flagSets[prgr.flag.flag];
   let z = 0;
   let toZ = 0;
+  prgr.flag.step = 0;
   if (prgr.flag.mode === 'siren') {
-    if (flag.length === 3 && flag[0][0] === flag[2][0]) {
-      dots.forEach((dot) => {
-        dot.color = flag[0][0];
-      });
-    }
     return;
   }
   flag.forEach((strip) => {
